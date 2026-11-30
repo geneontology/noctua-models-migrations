@@ -11,6 +11,12 @@
 # enablers (e.g. a complex that is an input) is left alone, as is 'has part'
 # between other kinds of nodes (e.g. one activity having part another).
 #
+# Reactome models are skipped entirely. They are recognized by their IRI,
+# http://model.geneontology.org/R-HSA-*: in the 2026-11-24 dump every such model,
+# and no other, has pav:providedBy "https://reactome.org" on the model. The IRI
+# is matched rather than that literal, which may be stored with an explicit
+# xsd:string datatype.
+#
 # The asserted edge and every owl:Axiom reifying it (with its evidence and
 # other annotations) move to the new property together. Edges with no
 # reification are migrated too.
@@ -24,12 +30,13 @@
 # The paired issue-74.rq lists the edges this changes; after the update it
 # should return no rows.
 #
-# Tested 2026-11-24 on the 1,140 models in that day's noctua-models dump that
-# mention 'has part', with minerva-cli --sparql-update against a scratch journal
-# (and with Jena): 54,666 changes. 13,226 edges in 931 models (471 of them
-# Reactome, 5 YeastPathways) and their 13,185 reifications moved to RO:0019005
-# with annotations intact; 931 RO:0019005 declarations added; 913 'has part'
-# declarations dropped. Nothing else changed.
+# Tested on the 1,140 models in the 2026-11-24 noctua-models dump that mention
+# 'has part', with minerva-cli --sparql-update against a scratch journal (and
+# with Jena): 11,411 changes. 2,647 edges in 460 models (5 of them
+# YeastPathways) and their 2,606 reifications moved to RO:0019005 with
+# annotations intact; 460 RO:0019005 declarations added; 445 'has part'
+# declarations dropped. None of the 473 Reactome models changed, and nothing
+# else changed.
 
 PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
 PREFIX owl: <http://www.w3.org/2002/07/owl#>
@@ -69,6 +76,8 @@ WHERE {
     FILTER NOT EXISTS { ?s2 ?p2 has_part: . FILTER(?p2 != owl:annotatedProperty) }
     FILTER NOT EXISTS { has_part: ?p3 ?o3 . FILTER(?p3 != rdf:type) }
   }
+  # Leave Reactome models alone (outside the GRAPH block, where ?model is bound).
+  FILTER(!STRSTARTS(STR(?model), "http://model.geneontology.org/R-HSA-"))
 }
 
 ;
@@ -96,4 +105,5 @@ WHERE {
         owl:annotatedTarget ?part .
     }
   }
+  FILTER(!STRSTARTS(STR(?model), "http://model.geneontology.org/R-HSA-"))
 }
